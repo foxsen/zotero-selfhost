@@ -7,15 +7,12 @@
 [submodule "server/dataserver"]
 	path = src/server/dataserver
 	url = https://github.com/zotero/dataserver
-[submodule "client/zotero-client"]
-	path = src/client/zotero-client
-	url = https://github.com/zotero/zotero
-[submodule "client/zotero-build"]
-	path = src/client/zotero-build
-	url = https://github.com/zotero/zotero-build
-[submodule "client/zotero-standalone-build"]
-	path = src/client/zotero-standalone-build
-	url = https://github.com/zotero/zotero-standalone-build
 [submodule "client/web-library"]
 	path = src/server/web-library
 	url = https://github.com/zotero/web-library
+[submodule "src/server/translation-server"]
+	path = src/server/translation-server
+	url = https://github.com/zotero/translation-server
+[submodule "src/server/s2-bridge"]
+	path = src/server/s2-bridge
+	url = https://github.com/ILS-Research/semantic-scholar-api-key-bridge-for-semantic-zotero.git
