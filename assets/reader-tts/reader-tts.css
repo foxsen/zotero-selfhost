@@ -1,0 +1,415 @@
+/*
+ * Styling for the Kokoro read-aloud overlay (reader-tts.js).
+ *
+ * The controls are positioned OVER the reader rather than inserted into its
+ * layout: the reader iframe fills .reader-wrapper and web-library's own rules
+ * size it, so adding a flex child would fight that stylesheet on every
+ * upstream bump. An overlay is layout-neutral and only visible while reading.
+ *
+ * Colours come from the web-library CSS custom properties where they exist and
+ * fall back to literals otherwise, so the bar tracks the light/dark theme the
+ * user picked without this file needing to know which one is active.
+ */
+
+/* --- Read-aloud bar ------------------------------------------------------- */
+
+/* An ordinary flex child of .reader-wrapper, which upstream already lays out
+   as `display: flex; flex-direction: column` with `> iframe { flex: 1 1 100% }`.
+   Sitting in the flow rather than over it means the bar shortens the reader
+   instead of covering its last inch, and -- crucially -- .reader-wrapper needs
+   no `position`, so upstream's `.portal { position: absolute; inset: 0 }` (the
+   tag picker) keeps the containing block it has always had. */
+.ztts-bar {
+	flex: 0 0 auto;
+	/* Render last no matter where the node ends up in the DOM.
+	   The bar is appended to .reader-wrapper, but React owns that container and
+	   re-inserts the iframe when the reader swaps its spinner for the real view
+	   -- which lands the iframe AFTER the bar and puts the controls above the
+	   document. `order` is decided by the flex container, not by sibling order,
+	   so this holds however React reshuffles its own children. Where
+	   .reader-wrapper is not a flex container the property is simply ignored and
+	   the appended-last DOM position still applies. */
+	order: 1;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	padding: 8px 12px;
+	box-sizing: border-box;
+	background: var(--material-toolbar, var(--material-background, #f2f2f2));
+	color: var(--fill-primary, #16181c);
+	border-top: 1px solid var(--fill-quinary, rgba(0, 0, 0, 0.12));
+	font: 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+/* The transport only exists while something is being read; idle, the bar is
+   just the entry button. */
+.ztts-transport {
+	display: none;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.ztts-bar.ztts-playing .ztts-transport {
+	display: flex;
+}
+
+.ztts-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 30px;
+	height: 26px;
+	padding: 0 8px;
+	border: 1px solid var(--fill-quinary, rgba(0, 0, 0, 0.18));
+	border-radius: 4px;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	line-height: 1;
+}
+
+.ztts-btn:hover:not(:disabled) {
+	border-color: var(--accent-blue, #2e7fe4);
+}
+
+.ztts-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.ztts-surface-follow {
+	white-space: nowrap;
+	font: inherit;
+}
+
+.ztts-surface-follow[aria-pressed="true"] {
+	border-color: var(--accent-blue, #2e7fe4);
+}
+
+.ztts-btn.ztts-primary {
+	background: var(--accent-blue, #2e7fe4);
+	border-color: var(--accent-blue, #2e7fe4);
+	color: #fff;
+}
+
+.ztts-scrub {
+	flex: 1 1 140px;
+	min-width: 100px;
+	accent-color: var(--accent-blue, #2e7fe4);
+}
+
+.ztts-clock,
+.ztts-part {
+	font-size: 11px;
+	color: var(--fill-secondary, #6b7280);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.ztts-voice,
+.ztts-speed,
+.ztts-highlight {
+	height: 26px;
+	padding: 0 4px;
+	border: 1px solid var(--fill-quinary, rgba(0, 0, 0, 0.18));
+	border-radius: 4px;
+	background: var(--material-background, #fff);
+	color: inherit;
+	font-size: 11px;
+}
+
+/* The voice list is long; give it room to show a name but keep it from
+   crowding out the scrub bar on a narrow reader. */
+.ztts-voice {
+	max-width: 11rem;
+}
+
+.ztts-highlight {
+	max-width: 9.5rem;
+}
+
+.ztts-align-status {
+	font-size: 11px;
+	color: var(--fill-secondary, #6b7280);
+	white-space: nowrap;
+}
+
+.ztts-error {
+	font-size: 11px;
+	color: var(--accent-red, #c8102e);
+	/* Wrap onto its own row rather than squeezing the controls. */
+	flex: 1 0 100%;
+}
+
+.ztts-error:empty {
+	display: none;
+}
+
+/* --- Read-along highlighting -------------------------------------------- */
+
+.ztts-follow {
+	display: none;
+	flex: 1 0 100%;
+	box-sizing: border-box;
+	max-height: min(34vh, 310px);
+	padding: 12px 2px 2px;
+}
+
+.ztts-bar.ztts-playing .ztts-follow {
+	display: none;
+}
+
+.ztts-follow-text {
+	position: relative;
+	max-height: calc(min(34vh, 310px) - 14px);
+	overflow: auto;
+	padding: 18px 20px 20px;
+	border: 1px solid var(--fill-quinary, rgba(0, 0, 0, 0.12));
+	border-radius: 8px;
+	background: var(--material-background, #fff);
+	color: var(--fill-primary, #16181c);
+	font: 17px/1.9 Georgia, "Times New Roman", serif;
+}
+
+.ztts-read-word-wrap {
+	position: relative;
+	border-radius: 3px;
+	transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.ztts-read-word {
+	display: inline;
+	padding: 1px 2px;
+	border-radius: 3px;
+	cursor: pointer;
+}
+
+.ztts-read-word:hover {
+	background: rgba(46, 127, 228, 0.1);
+}
+
+.ztts-read-word.spoken {
+	background: #f0b95a;
+	color: #2b261b;
+	box-shadow: 0 0 0 2px #f0b95a;
+}
+
+.ztts-read-word-wrap.sentence-spoken {
+	background: rgba(65, 90, 72, 0.15);
+	box-shadow: 0 0 0 1px rgba(65, 90, 72, 0.04);
+}
+
+.ztts-read-word-wrap.sentence-spoken .ztts-read-word {
+	background: transparent;
+	color: #29352d;
+}
+
+.ztts-follow-ball {
+	position: absolute;
+	z-index: 3;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+	will-change: transform;
+}
+
+.ztts-follow-ball[data-ready="true"] {
+	transition: transform 240ms cubic-bezier(.22, .61, .36, 1);
+}
+
+.ztts-follow-ball::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: #b6572c;
+	box-shadow: 0 2px 4px rgba(32, 35, 31, 0.22);
+	animation: ztts-ball-bounce 720ms cubic-bezier(.37, 0, .63, 1) infinite;
+}
+
+.ztts-read-word.ball-active {
+	color: #9f4933;
+	font-weight: 700;
+	transition: color 180ms ease;
+}
+
+/* --- In-document read-along highlighting -------------------------------- */
+
+.ztts-surface-layer {
+	position: fixed;
+	inset: 0;
+	z-index: 2147483000;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.ztts-surface-mark {
+	position: absolute;
+	box-sizing: border-box;
+	border-radius: 4px;
+	transform: translateZ(0);
+	transition:
+		left 180ms ease,
+		top 180ms ease,
+		width 180ms ease,
+		height 180ms ease,
+		opacity 120ms ease;
+}
+
+.ztts-surface-mark.word-spoken {
+	background: rgba(240, 185, 90, 0.5);
+	box-shadow: 0 0 0 2px rgba(240, 185, 90, 0.38);
+}
+
+.ztts-surface-mark.sentence-spoken {
+	background: rgba(65, 90, 72, 0.16);
+	box-shadow: 0 0 0 1px rgba(65, 90, 72, 0.08);
+}
+
+.ztts-surface-mark.ball-active {
+	background: rgba(240, 185, 90, 0.22);
+}
+
+.ztts-surface-ball {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	will-change: transform;
+	transition: transform 240ms cubic-bezier(.22, .61, .36, 1);
+}
+
+.ztts-surface-ball::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: #b6572c;
+	box-shadow: 0 2px 5px rgba(32, 35, 31, 0.28);
+	animation: ztts-ball-bounce 720ms cubic-bezier(.37, 0, .63, 1) infinite;
+}
+
+@keyframes ztts-ball-bounce {
+	0%,
+	100% {
+		transform: translate(-50%, -125%) scale(1, .94);
+	}
+	50% {
+		transform: translate(-50%, -215%) scale(.96, 1.05);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ztts-follow-ball[data-ready="true"] {
+		transition: none;
+	}
+
+	.ztts-follow-ball::before {
+		animation: none;
+	}
+
+	.ztts-surface-mark,
+	.ztts-surface-ball {
+		transition: none;
+	}
+
+	.ztts-surface-ball::before {
+		animation: none;
+	}
+}
+
+/* --- Entry points --------------------------------------------------------- */
+
+.ztts-doc-btn {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 26px;
+	padding: 0 12px;
+	border: 1px solid var(--fill-quinary, rgba(0, 0, 0, 0.18));
+	border-radius: 13px;
+	background: var(--material-background, #fff);
+	color: var(--fill-primary, #16181c);
+	cursor: pointer;
+	white-space: nowrap;
+	font: 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+.ztts-doc-btn:hover {
+	border-color: var(--accent-blue, #2e7fe4);
+}
+
+/* While reading, the transport carries stop/pause and the entry button would
+   only be a second way to do the same thing. */
+.ztts-bar.ztts-playing .ztts-doc-btn {
+	display: none;
+}
+
+.ztts-selection {
+	/* fixed, not absolute: the offsets handed to it are client rects, which
+	   are viewport-relative. */
+	position: fixed;
+	z-index: 20;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 30px;
+	padding: 0 12px;
+	border: none;
+	border-radius: 15px;
+	background: var(--accent-blue, #2e7fe4);
+	color: #fff;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+	cursor: pointer;
+	white-space: nowrap;
+	font: 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+	.ztts-bar {
+		background: var(--material-toolbar, #33373d);
+		color: var(--fill-primary, #f2f2f2);
+		border-top-color: var(--fill-quinary, rgba(255, 255, 255, 0.16));
+	}
+
+	.ztts-btn,
+	.ztts-speed,
+	.ztts-highlight,
+	.ztts-doc-btn {
+		border-color: var(--fill-quinary, rgba(255, 255, 255, 0.22));
+	}
+
+	.ztts-speed,
+	.ztts-highlight,
+	.ztts-doc-btn {
+		background: var(--material-background, #33373d);
+		color: var(--fill-primary, #f2f2f2);
+	}
+
+	.ztts-follow-text {
+		background: var(--material-background, #26292f);
+		color: var(--fill-primary, #f2f2f2);
+		border-color: var(--fill-quinary, rgba(255, 255, 255, 0.18));
+	}
+
+	.ztts-read-word-wrap.sentence-spoken {
+		background: rgba(130, 164, 139, 0.22);
+	}
+
+	.ztts-read-word-wrap.sentence-spoken .ztts-read-word {
+		color: #e7f0e8;
+	}
+}
